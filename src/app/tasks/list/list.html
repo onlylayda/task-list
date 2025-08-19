@@ -1,0 +1,201 @@
+<div class="kanban-container">
+  <h1 class="main-title">
+    <mat-icon>assignment</mat-icon>
+    Görev Yönetici
+  </h1>
+
+  <!-- Yeni Görev Ekleme Formu -->
+  <mat-card class="add-task-card">
+    <mat-card-header>
+      <mat-card-title>Yeni Görev Ekle</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="task-form">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Görev Başlığı</mat-label>
+          <input matInput [(ngModel)]="newTaskTitle" placeholder="Görev başlığını yazın...">
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Açıklama (Opsiyonel)</mat-label>
+          <textarea matInput [(ngModel)]="newTaskDescription" placeholder="Görev açıklaması..."></textarea>
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Bitiş Tarihi (Opsiyonel)</mat-label>
+          <input matInput [matDatepicker]="picker" [(ngModel)]="newTaskDueDate">
+          <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
+        </mat-form-field>
+        
+        <div class="form-actions">
+          <button mat-raised-button color="primary" (click)="addTask()" [disabled]="!newTaskTitle.trim()">
+            <mat-icon>add</mat-icon>
+            Görev Ekle
+          </button>
+          <button mat-button (click)="clearForm()">
+            <mat-icon>clear</mat-icon>
+            Temizle
+          </button>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Kanban Board -->
+  <div class="kanban-board" cdkDropListGroup>
+    <!-- Yapılacaklar Sütunu -->
+    <div class="kanban-column">
+      <div class="column-header todo-header">
+        <mat-icon>pending_actions</mat-icon>
+        <h2>Yapılacaklar</h2>
+        <mat-chip-set>
+          <mat-chip>{{ todoTasks.length }}</mat-chip>
+        </mat-chip-set>
+      </div>
+      
+      <div class="task-list" 
+           cdkDropList 
+           #todoList="cdkDropList"
+           id="todo-list"
+           [cdkDropListData]="todoTasks"
+           (cdkDropListDropped)="drop($event)">
+        
+        <mat-card class="task-card" 
+                  *ngFor="let task of todoTasks" 
+                  cdkDrag>
+          <mat-card-header>
+            <mat-card-title>{{ task.title }}</mat-card-title>
+            <button mat-icon-button 
+                    color="warn" 
+                    (click)="deleteTask(task.id, 'todo')"
+                    class="delete-button">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </mat-card-header>
+          
+          <mat-card-content *ngIf="task.description">
+            <p>{{ task.description }}</p>
+          </mat-card-content>
+          
+          <mat-card-actions>
+            <div class="task-info">
+              <span class="created-date">
+                <mat-icon>calendar_today</mat-icon>
+                Oluşturuldu: {{ formatDate(task.createdDate) }}
+              </span>
+              <span *ngIf="task.dueDate" 
+                    class="due-date"
+                    [class.overdue]="isOverdue(task)">
+                <mat-icon>schedule</mat-icon>
+                Bitiş: {{ formatDate(task.dueDate) }}
+              </span>
+            </div>
+          </mat-card-actions>
+        </mat-card>
+      </div>
+    </div>
+
+    <!-- Devam Edenler Sütunu -->
+    <div class="kanban-column">
+      <div class="column-header inprogress-header">
+        <mat-icon>hourglass_empty</mat-icon>
+        <h2>Devam Ediyor</h2>
+        <mat-chip-set>
+          <mat-chip>{{ inProgressTasks.length }}</mat-chip>
+        </mat-chip-set>
+      </div>
+      
+      <div class="task-list" 
+           cdkDropList 
+           #inProgressList="cdkDropList"
+           id="inprogress-list"
+           [cdkDropListData]="inProgressTasks"
+           (cdkDropListDropped)="drop($event)">
+        
+        <mat-card class="task-card" 
+                  *ngFor="let task of inProgressTasks" 
+                  cdkDrag>
+          <mat-card-header>
+            <mat-card-title>{{ task.title }}</mat-card-title>
+            <button mat-icon-button 
+                    color="warn" 
+                    (click)="deleteTask(task.id, 'inprogress')"
+                    class="delete-button">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </mat-card-header>
+          
+          <mat-card-content *ngIf="task.description">
+            <p>{{ task.description }}</p>
+          </mat-card-content>
+          
+          <mat-card-actions>
+            <div class="task-info">
+              <span class="created-date">
+                <mat-icon>calendar_today</mat-icon>
+                Oluşturuldu: {{ formatDate(task.createdDate) }}
+              </span>
+              <span *ngIf="task.dueDate" 
+                    class="due-date"
+                    [class.overdue]="isOverdue(task)">
+                <mat-icon>schedule</mat-icon>
+                Bitiş: {{ formatDate(task.dueDate) }}
+              </span>
+            </div>
+          </mat-card-actions>
+        </mat-card>
+      </div>
+    </div>
+
+    <!-- Tamamlananlar Sütunu -->
+    <div class="kanban-column">
+      <div class="column-header done-header">
+        <mat-icon>check_circle</mat-icon>
+        <h2>Tamamlandı</h2>
+        <mat-chip-set>
+          <mat-chip>{{ doneTasks.length }}</mat-chip>
+        </mat-chip-set>
+      </div>
+      
+      <div class="task-list" 
+           cdkDropList 
+           #doneList="cdkDropList"
+           id="done-list"
+           [cdkDropListData]="doneTasks"
+           (cdkDropListDropped)="drop($event)">
+        
+        <mat-card class="task-card completed" 
+                  *ngFor="let task of doneTasks" 
+                  cdkDrag>
+          <mat-card-header>
+            <mat-card-title>{{ task.title }}</mat-card-title>
+            <button mat-icon-button 
+                    color="warn" 
+                    (click)="deleteTask(task.id, 'done')"
+                    class="delete-button">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </mat-card-header>
+          
+          <mat-card-content *ngIf="task.description">
+            <p>{{ task.description }}</p>
+          </mat-card-content>
+          
+          <mat-card-actions>
+            <div class="task-info">
+              <span class="created-date">
+                <mat-icon>calendar_today</mat-icon>
+                Oluşturuldu: {{ formatDate(task.createdDate) }}
+              </span>
+              <span *ngIf="task.dueDate" class="due-date">
+                <mat-icon>schedule</mat-icon>
+                Bitiş: {{ formatDate(task.dueDate) }}
+              </span>
+            </div>
+          </mat-card-actions>
+        </mat-card>
+      </div>
+    </div>
+  </div>
+</div>
